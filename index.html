@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atlas Đô Thị Việt Nam — Trò chơi</title>
+  <style>/* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: none;
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: none;
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: none;
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: none;
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+</style>
+  <style>
+    /* VOICE: lớp học địa lý đô thị, bản đồ tra cứu + game
+       IDEA: tấm atlas đêm, các đô thị như đèn
+       PICTURE: bản đồ 63 tỉnh/thành chiếm toàn màn hình
+       COLOUR/TYPE: nền đêm, màu theo cấp đô thị; Segoe UI
+       LAYOUT: sidebar trái, bản đồ phải; dưới 760px xếp dọc */
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; display: flex; height: 100vh; height: 100dvh; overflow: hidden; background: #0f172a; color: #f8fafc; }
+    #sidebar { width: 380px; flex: none; background: #1e293b; border-right: 1px solid #334155; display: flex; flex-direction: column; z-index: 1000; box-shadow: 4px 0 15px rgba(0,0,0,0.4); }
+    .header { padding: 18px; background: #0f172a; border-bottom: 1px solid #334155; }
+    .header h1 { font-size: 17px; color: #38bdf8; margin-bottom: 4px; }
+    .header p { font-size: 13px; color: #94a3b8; }
+    .mode-tabs { display: flex; background: #0f172a; padding: 6px; gap: 6px; border-bottom: 1px solid #334155; }
+    .mode-btn { flex: 1; min-height: 40px; padding: 9px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; background: #1e293b; color: #94a3b8; transition: 0.2s; }
+    .mode-btn.active { background: #0284c7; color: #fff; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #facc15; outline-offset: 2px; }
+    .panel-content { flex: 1; overflow-y: auto; padding: 16px; }
+    .section { margin-bottom: 18px; background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #334155; }
+    .section h3 { font-size: 13px; color: #38bdf8; margin-bottom: 10px; }
+    .muted { font-size: 13px; color: #94a3b8; line-height: 1.5; }
+    .filter-item { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 14px; cursor: pointer; min-height: 28px; }
+    .filter-left { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 1.5px solid #fff; flex: none; }
+    .badge { background: #334155; padding: 2px 7px; border-radius: 10px; font-size: 13px; color: #cbd5e1; }
+    select, input[type="file"] { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font-size: 14px; margin-top: 4px; }
+    .row { margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .msg { font-size: 13px; margin-top: 6px; color: #94a3b8; }
+    .msg.err { color: #fca5a5; }
+    .game-card { background: #172554; border: 1px solid #1d4ed8; padding: 14px; border-radius: 8px; margin-bottom: 12px; }
+    .score-board { display: flex; justify-content: space-between; margin-bottom: 12px; font-weight: bold; font-size: 15px; }
+    .score-val { color: #facc15; }
+    .quest-text { font-size: 15px; line-height: 1.5; color: #e0f2fe; margin-bottom: 12px; }
+    .quest-text .hint { font-size: 13px; color: #93c5fd; }
+    .btn-primary { width: 100%; min-height: 44px; padding: 10px; background: #10b981; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .btn-primary:hover { background: #059669; }
+    .btn-ghost { width: 100%; min-height: 40px; margin-top: 8px; padding: 8px; background: transparent; color: #cbd5e1; border: 1px solid #475569; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .feedback { margin-top: 10px; padding: 10px; border-radius: 6px; font-size: 14px; line-height: 1.45; display: none; }
+    .feedback.correct { background: #064e3b; border: 1px solid #10b981; color: #a7f3d0; }
+    .feedback.wrong { background: #7f1d1d; border: 1px solid #ef4444; color: #fecaca; }
+    .feedback.reveal { background: #422006; border: 1px solid #f59e0b; color: #fde68a; }
+    #mapWrap { flex: 1; position: relative; height: 100%; }
+    #map { position: absolute; inset: 0; background: #0b1220; }
+    #emptyHint { position: absolute; z-index: 900; left: 50%; top: 50%; transform: translate(-50%,-50%); background: #1e293b; border: 1px solid #475569; border-radius: 10px; padding: 18px 22px; text-align: center; font-size: 15px; color: #cbd5e1; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+    #emptyHint button { margin-top: 12px; width: auto; padding: 10px 18px; }
+    .btn-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .btn-row .btn-primary { flex: 1.4; } .btn-row .btn-ghost { flex: 1; margin-top: 0; }
+    .game-title { font-weight: 700; font-size: 15px; color: #7dd3fc; margin-bottom: 8px; }
+    .score-board { gap: 8px; flex-wrap: wrap; }
+    .progress { height: 6px; background: #1e3a8a; border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+    .progress i { display: block; height: 100%; width: 0; background: #facc15; transition: width .3s; }
+    .game-grid { display: grid; gap: 8px; }
+    .game-pick { display: flex; gap: 12px; align-items: center; text-align: left; min-height: 56px; padding: 10px 12px; background: #172554; border: 1px solid #1d4ed8; border-radius: 8px; color: #e0f2fe; cursor: pointer; font-size: 14px; }
+    .game-pick:hover { background: #1e3a8a; }
+    .game-pick small { display: block; color: #93c5fd; font-size: 13px; margin-top: 2px; }
+    .gp-icon { font-size: 24px; flex: none; }
+    .dossier { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: 10px; padding: 10px; background: #0f172a; border-radius: 6px; font-size: 14px; }
+    .dossier span { color: #94a3b8; } .dossier b { text-align: right; white-space: nowrap; }
+    .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .choices:empty { display: none; }
+    .choice { min-height: 44px; padding: 8px 10px; border-radius: 6px; border: 2px solid var(--c, #475569); background: #0f172a; color: #f8fafc; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; }
+    .choice small { font-weight: 400; color: #94a3b8; }
+    .choice:hover:not(:disabled) { background: #1e293b; }
+    .choice:disabled { cursor: default; opacity: .55; }
+    .choice.good { background: #065f46; border-color: #10b981; opacity: 1; }
+    .choice.bad { background: #7f1d1d; border-color: #ef4444; opacity: 1; }
+    .odd-list { margin: 6px 0 0 18px; } .odd-list li.odd { color: #fda4af; font-weight: 700; }
+    .game-label { background: #0f172a; color: #f8fafc; border: 1px solid #64748b; font-size: 13px; font-weight: 600; }
+    .game-label::before { border-top-color: #64748b; }
+    .fx { display: none; position: absolute; z-index: 950; left: 50%; top: 18px; transform: translate(-50%, -12px) scale(.9); opacity: 0; transition: .25s; pointer-events: none;
+      min-width: 260px; max-width: 90%; padding: 14px 22px; border-radius: 12px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+    .fx.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    .fx.ok { background: #065f46; border: 2px solid #34d399; } .fx.bad { background: #7f1d1d; border: 2px solid #f87171; } .fx.info { background: #422006; border: 2px solid #f59e0b; }
+    .fx-big { font-size: 34px; line-height: 1; } .fx-title { font-size: 22px; font-weight: 800; margin-top: 4px; } .fx-sub { font-size: 14px; margin-top: 4px; color: #e2e8f0; }
+    #result { display: none; position: absolute; inset: 0; z-index: 960; background: rgba(2,6,23,.6); align-items: center; justify-content: center; padding: 16px; }
+    .res-card { background: #1e293b; border: 1px solid #475569; border-radius: 14px; padding: 24px 28px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+    .res-card h2 { font-size: 18px; color: #7dd3fc; margin: 6px 0 10px; }
+    .res-icon { font-size: 40px; } .res-score { font-size: 46px; font-weight: 800; color: #facc15; line-height: 1.1; } .res-score small { font-size: 16px; color: #cbd5e1; }
+    .res-card p { margin-top: 8px; font-size: 15px; color: #e2e8f0; } .res-best { color: #34d399; } .res-rank { font-weight: 700; }
+    .res-btns { display: flex; gap: 8px; margin-top: 16px; } .res-btns button { flex: 1; margin: 0; }
+    .res-note { font-size: 13px !important; color: #94a3b8 !important; }
+    @media (prefers-reduced-motion: reduce) { .fx, .progress i { transition: none; } }
+    .fld { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 10px; }
+    .fld input { display: block; width: 100%; margin-top: 4px; min-height: 44px; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font-size: 16px; }
+    .mssv-row { display: flex; gap: 6px; } .mssv-row input { flex: 1; } .scan-btn { width: auto !important; margin-top: 4px !important; white-space: nowrap; }
+    #scanner { width: 100%; border-radius: 6px; overflow: hidden; margin-bottom: 6px; background: #000; }
+    #scanBox { margin-bottom: 10px; }
+    .who { background: #172554; border: 1px solid #1d4ed8; border-radius: 8px; padding: 10px; margin-bottom: 12px; font-size: 14px; line-height: 1.5; }
+    .who span { color: #93c5fd; font-size: 13px; }
+    .game-pick small { font-weight: 400; }
+    .timer { position: relative; height: 22px; background: #1e3a8a; border-radius: 11px; overflow: hidden; margin-bottom: 12px; }
+    .timer i { position: absolute; inset: 0 auto 0 0; background: #22c55e; transition: width .1s linear; }
+    .timer i.warn { background: #f97316; }
+    .timer span { position: absolute; inset: 0; text-align: center; font-size: 13px; font-weight: 700; line-height: 22px; }
+    .fx.time { background: #422006; border: 2px solid #f59e0b; }
+    .btn-primary:disabled { opacity: .6; cursor: progress; }
+    .leaflet-container { font-family: inherit; }
+    .leaflet-popup-content-wrapper { background: #1e293b; color: #f8fafc; border: 1px solid #475569; }
+    .leaflet-popup-tip { background: #1e293b; }
+    .popup-title { font-size: 15px; font-weight: bold; color: #38bdf8; margin-bottom: 4px; }
+    .popup-meta { font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+    .island-label { background: transparent; border: 0; box-shadow: none; color: #94a3b8; font-size: 12px; font-style: italic; text-align: center; white-space: nowrap; }
+    .island-label::before { display: none; }
+    .pulse { animation: pulse 1s ease-in-out 3; }
+    @keyframes pulse { 50% { stroke-width: 8; } }
+    @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+    @media (max-width: 760px) {
+      body { flex-direction: column; }
+      #sidebar { width: 100%; height: 46%; border-right: 0; border-bottom: 1px solid #334155; order: 2; }
+      #mapWrap { order: 1; height: 54%; flex: none; }
+      .header { padding: 10px 14px; }
+      .header p { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div class="header">
+    <h1>ATLAS ĐÔ THỊ VIỆT NAM</h1>
+    <p>Hệ thống đô thị theo ranh giới hành chính (giai đoạn trước sáp nhập, 63 tỉnh/thành)</p>
+  </div>
+
+  <div class="mode-tabs">
+    <button class="mode-btn active" id="btnAtlas" type="button">🗺️ Chế độ Atlas</button>
+    <button class="mode-btn" id="btnGame" type="button">🎮 Game Thẩm Định</button>
+  </div>
+
+  <div class="panel-content">
+    <div class="section" id="layerSection">
+      <h3>1. Lớp ranh giới hành chính</h3>
+      <div class="btn-row">
+        <button class="btn-primary" id="btnLoad" type="button">⬇ Nạp dữ liệu Atlas</button>
+        <button class="btn-ghost" id="btnReset" type="button">↺ Đặt lại</button>
+      </div>
+      <p class="muted" id="loadMsg">Đang nạp dữ liệu…</p>
+      <div class="row"><input type="checkbox" id="showPoly" checked /><label for="showPoly">Tô màu vùng ranh giới đô thị</label></div>
+      <div class="row"><input type="checkbox" id="showDots" checked /><label for="showDots">Hiện chấm đô thị</label></div>
+      <div class="row"><input type="checkbox" id="toggleLabels" checked /><label for="toggleLabels">Hiện tên khi rê chuột</label></div>
+      <p class="muted" style="margin-top:10px">Thay lớp ranh giới huyện bằng file <code>.geojson</code> riêng (WGS84):</p>
+      <input type="file" id="geojsonInput" accept=".json,.geojson" />
+      <div class="msg" id="geoMsg"></div>
+    </div>
+
+    <div id="atlasPanel">
+      <div class="section">
+        <h3>2. Phân loại cấp đô thị</h3>
+        <div id="typeFilters"></div>
+      </div>
+      <div class="section">
+        <h3>3. Lọc theo vùng kinh tế - xã hội</h3>
+        <select id="regionFilter" aria-label="Lọc theo vùng">
+          <option value="ALL">Tất cả 6 vùng kinh tế - xã hội</option>
+          <option>Trung du và miền núi phía Bắc</option>
+          <option>Đồng bằng sông Hồng</option>
+          <option>Bắc Trung Bộ và Duyên hải miền Trung</option>
+          <option>Tây Nguyên</option>
+          <option>Đông Nam Bộ</option>
+          <option>Đồng bằng sông Cửu Long</option>
+        </select>
+        <p class="msg" id="shownMsg"></p>
+      </div>
+      <div class="section">
+        <h3>Ghi chú dữ liệu</h3>
+        <p class="muted">Ranh giới: GADM 4.0 (cấp tỉnh, huyện, xã), đã đơn giản hóa để hiển thị web. TP trực thuộc TW thể hiện bằng ranh giới cấp tỉnh; TP/TX thuộc tỉnh bằng ranh giới cấp huyện; thị trấn bằng ranh giới cấp xã. Phân loại cập nhật theo danh sách đô thị năm 2025 (trước sáp nhập): huyện đã lên thị xã, thị xã đã lên thành phố được gán lại thuộc tính trên polygon GADM cũ; 62 thị trấn đạt loại IV, các thị trấn còn lại loại V. GADM không có Hoàng Sa, Trường Sa, Côn Đảo nên ba địa danh này được thể hiện bằng nhãn.</p>
+      </div>
+    </div>
+
+    <div id="gamePanel" style="display: none;">
+      <!-- Bước 1: đăng nhập -->
+      <div class="section" id="stepLogin">
+        <h3>Đăng nhập người chơi</h3>
+        <form id="loginForm" novalidate>
+          <label class="fld">Mã phiên chơi
+            <input id="inSession" autocomplete="off" autocapitalize="characters" placeholder="VD: DTH-L01" required />
+          </label>
+          <label class="fld">Họ và tên
+            <input id="inName" autocomplete="name" placeholder="Nguyễn Văn A" required />
+          </label>
+          <label class="fld">Mã số sinh viên
+            <span class="mssv-row">
+              <input id="inMssv" autocomplete="off" inputmode="text" placeholder="Gõ, quét súng hoặc 📷" required />
+              <button type="button" class="btn-ghost scan-btn" id="btnScan" title="Quét QR/mã vạch thẻ sinh viên bằng camera">📷 Quét</button>
+            </span>
+          </label>
+          <div id="scanBox" style="display:none"><div id="scanner"></div>
+            <button type="button" class="btn-ghost" id="btnScanStop">Đóng camera</button></div>
+          <button class="btn-primary" type="submit" id="btnJoin">Vào phiên chơi ➔</button>
+          <p class="msg" id="loginMsg"></p>
+        </form>
+      </div>
+
+      <!-- Bước 2: chọn trò -->
+      <div class="section" id="stepPick" style="display:none">
+        <div class="who" id="whoBox"></div>
+        <h3>Chọn trò chơi</h3>
+        <div id="gameGrid" class="game-grid"></div>
+        <button class="btn-ghost" type="button" id="btnLogout">Đăng xuất</button>
+      </div>
+
+      <!-- Bước 3: đang chơi -->
+      <div class="game-card" id="gamePlay" style="display:none">
+        <div class="game-title" id="gameTitle"></div>
+        <div class="score-board">
+          <span>Điểm: <span class="score-val" id="score">0</span>/10</span>
+          <span>Câu <span id="qCount">0</span>/10</span>
+        </div>
+        <div class="timer"><i id="timerBar"></i><span id="timerTxt">30</span></div>
+        <div class="quest-text" id="questPrompt"></div>
+        <div class="choices" id="choices"></div>
+        <div class="feedback" id="gameFeedback"></div>
+        <button class="btn-ghost" id="btnQuit" type="button">✕ Bỏ lượt chơi (không lưu)</button>
+      </div>
+
+      <div class="section">
+        <h3>Luật chơi</h3>
+        <p class="muted" style="color:#cbd5e1" id="rules"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="mapWrap"><div id="map" role="application" aria-label="Bản đồ đô thị Việt Nam"></div>
+  <div id="fx" class="fx" role="status" aria-live="polite"></div>
+  <div id="result" role="dialog" aria-label="Kết quả trò chơi"></div>
+  <div id="emptyHint">Bản đồ chưa có dữ liệu<br><button class="btn-primary" id="btnLoad2" type="button">⬇ Nạp dữ liệu Atlas</button></div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="assets/config.js"></script>
+<script>
+{
+  const TYPES = [
+    { key: "Đặc biệt", label: "Loại Đặc biệt", color: "#ef4444", radius: 11 },
+    { key: "Loại I",   label: "Đô thị Loại I", color: "#f97316", radius: 8.5 },
+    { key: "Loại II",  label: "Đô thị Loại II", color: "#eab308", radius: 6.5 },
+    { key: "Loại III", label: "Đô thị Loại III", color: "#22c55e", radius: 5.5 },
+    { key: "Loại IV",  label: "Đô thị Loại IV (TX, thị trấn)", color: "#38bdf8", radius: 4.5 },
+    { key: "Loại V",   label: "Loại V (thị trấn)", color: "#c084fc", radius: 3 },
+    { key: "Chưa phân loại", label: "TP/TX chưa phân loại", color: "#94a3b8", radius: 4.5 }
+  ];
+  const TYPE_STYLES = Object.fromEntries(TYPES.map(t => [t.key, t]));
+  const GAME_TYPES = ["Đặc biệt", "Loại I", "Loại II", "Loại III", "Loại IV"];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+  const map = L.map('map', { zoomSnap: 0.25, preferCanvas: true }).setView([16.0, 106.5], 6);
+  map.attributionControl.setPrefix('Leaflet').addAttribution('Ranh giới: GADM 4.0');
+  map.createPane('base').style.zIndex = 380;
+  map.createPane('urban').style.zIndex = 400;
+  map.createPane('dots').style.zIndex = 420;
+  const baseR = L.canvas({ pane: 'base' }), urbanR = L.canvas({ pane: 'urban' }), dotR = L.canvas({ pane: 'dots', tolerance: 3 });
+
+  let districtLayer = null, provinceLayer = null;
+  const islandLayer = L.layerGroup().addTo(map);
+  const polyLayer = L.layerGroup().addTo(map);
+  const markersLayer = L.layerGroup().addTo(map);
+  let URBAN = [];
+  const markerByName = {};
+  let currentMode = 'atlas';
+  let score = 0, questionNumber = 0, currentTarget = null, asked = [];
+
+  const BASE = { color: "#475569", weight: 0.5, fillColor: "#1e293b", fillOpacity: 0.6, renderer: baseR, pane: 'base' };
+
+  function loadDistricts(gj) {
+    if (districtLayer) map.removeLayer(districtLayer);
+    districtLayer = L.geoJSON(gj, {
+      renderer: baseR, pane: 'base',
+      style: () => BASE,
+      onEachFeature: (feature, layer) => {
+        const p = feature.properties || {};
+        const label = p.h ? `${p.k || ''} ${p.h}, ${p.t}` : (p.ten_tinh || p.NAME_2 || p.NAME_1 || p.name || 'Đơn vị hành chính');
+        layer.on('mouseover', e => {
+          layer.setStyle({ fillColor: '#0c4a6e' });
+          if (!playing) layer.bindTooltip(esc(label), { sticky: true }).openTooltip(e.latlng);
+        });
+        layer.on('mouseout', () => { layer.setStyle({ fillColor: BASE.fillColor }); layer.unbindTooltip(); });
+      }
+    }).addTo(map);
+    districtLayer.bringToBack();
+  }
+
+  function loadProvinces(gj) {
+    provinceLayer = L.geoJSON(gj, { interactive: false, renderer: baseR, pane: 'base', style: { color: "#94a3b8", weight: 1.3, fill: false, renderer: baseR, pane: 'base' } }).addTo(map);
+  }
+
+  // Hoàng Sa, Trường Sa, Côn Đảo: GADM không có ranh giới, thể hiện bằng nhãn
+  [
+    { name: "Quần đảo Hoàng Sa", sub: "(TP. Đà Nẵng)", lat: 16.5, lng: 112.0 },
+    { name: "Quần đảo Trường Sa", sub: "(tỉnh Khánh Hòa)", lat: 10.0, lng: 114.3 },
+    { name: "Huyện Côn Đảo", sub: "(tỉnh Bà Rịa - Vũng Tàu)", lat: 8.69, lng: 106.61 }
+  ].forEach(is => {
+    const m = L.circleMarker([is.lat, is.lng], { radius: 3, color: "#cbd5e1", weight: 1, fillOpacity: 0.9, interactive: false, renderer: dotR });
+    m.bindTooltip(`${is.name}<br>${is.sub}`, { permanent: true, direction: 'bottom', className: 'island-label', offset: [0, 4] });
+    islandLayer.addLayer(m);
+  });
+
+  function renderTypeFilters() {
+    $('typeFilters').innerHTML = TYPES.filter(t => URBAN.some(c => c.type === t.key)).map(t => {
+      const n = URBAN.filter(c => c.type === t.key).length;
+      const sz = Math.max(10, Math.min(15, t.radius + 5));
+      const checked = t.key === 'Chưa phân loại' ? '' : 'checked';
+      return `<label class="filter-item"><span class="filter-left"><span class="dot" style="background:${t.color};width:${sz}px;height:${sz}px"></span>${t.label}</span>
+        <span><input type="checkbox" class="type-filter" value="${t.key}" ${checked} aria-label="${t.label}" /> <span class="badge">${n}</span></span></label>`;
+    }).join('');
+    document.querySelectorAll('.type-filter').forEach(cb => cb.addEventListener('change', renderCities));
+  }
+
+  const fmt = v => Number(v).toLocaleString('vi-VN');
+  function popupHtml(city) {
+    const rows = [
+      ['Phân loại', city.type + (city.recog ? ` (công nhận ${city.recog})` : '')],
+      ['Trực thuộc', `${city.admin} (${city.province})`],
+      ['Vùng KT-XH', city.region],
+      city.founded ? ['Thành lập', city.founded] : null,
+      city.area ? ['Diện tích', `${fmt(city.area)} km²`] : null,
+      city.pop ? ['Dân số', `${fmt(city.pop)} người`] : null,
+      city.adm ? ['Hành chính', city.adm] : null,
+      ['Ranh giới', city.unit],
+      city.note ? ['Đặc điểm', city.note] : null
+    ].filter(Boolean);
+    return `<div class="popup-title">${esc(city.name)}</div><div class="popup-meta">` +
+      rows.map(([k, v]) => `<b>${k}:</b> ${esc(v)}`).join('<br/>') + `</div>`;
+  }
+
+  function renderCities() {
+    polyLayer.clearLayers();
+    markersLayer.clearLayers();
+    if (currentMode === 'game' && playing && gameType !== 'locate') { polyLayer.clearLayers(); markersLayer.clearLayers(); return; }
+    const game = currentMode === 'game' && playing && gameType === 'locate';
+    const checkedTypes = Array.from(document.querySelectorAll('.type-filter:checked')).map(cb => cb.value);
+    const selectedRegion = $('regionFilter').value;
+    const showLabels = $('toggleLabels').checked && !game;
+    const showPoly = $('showPoly').checked, showDots = $('showDots').checked || game;
+    let shown = 0;
+
+    // Vẽ đô thị lớn trước để đô thị nhỏ nằm trên
+    const list = URBAN.filter(city => game ? GAME_TYPES.includes(city.type)
+      : checkedTypes.includes(city.type) && (selectedRegion === 'ALL' || city.region === selectedRegion));
+    list.sort((a, b) => TYPES.findIndex(t => t.key === a.type) - TYPES.findIndex(t => t.key === b.type));
+
+    list.forEach(city => {
+      shown++;
+      const style = TYPE_STYLES[city.type];
+      const color = game ? '#e2e8f0' : style.color;
+      const onClick = () => game ? answerLocate(city) : null;
+      const isTW = city.admin === 'Trực thuộc Trung ương';
+
+      if (showPoly && city.geometry) {
+        const poly = L.geoJSON(city.geometry, {
+          renderer: urbanR, pane: 'urban',
+          style: { color, weight: isTW ? 1.4 : 1, opacity: 0.9, fillColor: color, fillOpacity: game ? 0.12 : (isTW ? 0.14 : 0.38) }
+        });
+        if (showLabels) poly.bindTooltip(esc(city.name), { sticky: true });
+        if (game) poly.on('click', onClick); else poly.bindPopup(popupHtml(city));
+        polyLayer.addLayer(poly);
+      }
+      if (showDots) {
+        const marker = L.circleMarker([city.lat, city.lng], {
+          renderer: dotR, pane: 'dots',
+          radius: style.radius + (game ? 1.5 : 0), fillColor: color,
+          color: "#ffffff", weight: city.type === 'Loại V' ? 0.8 : 1.5, opacity: 1, fillOpacity: 0.9
+        });
+        if (showLabels) marker.bindTooltip(esc(city.name), { direction: 'top' });
+        if (game) marker.on('click', onClick); else marker.bindPopup(popupHtml(city));
+        markerByName[city.name] = marker;
+        markersLayer.addLayer(marker);
+      }
+    });
+    $('shownMsg').textContent = `Đang hiển thị ${shown}/${URBAN.length} đô thị.`;
+  }
+
+  // ================== TRÒ CHƠI NHIỀU NGƯỜI ==================
+  const CFG = window.ATLAS_CONFIG || {};
+  const API = (CFG.API_URL || '').trim();
+  const QUESTIONS = 10, LIMIT_MS = (CFG.SECONDS_PER_QUESTION || 30) * 1000;
+  const GAMES = {
+    locate:   { title: 'Tìm đô thị trên bản đồ', icon: '📍', rules: 'Đọc hồ sơ (cấp loại, trực thuộc, vùng) rồi nhấp vào đúng chấm/vùng đô thị. Tên và màu cấp loại bị ẩn.' },
+    classify: { title: 'Đoán cấp loại đô thị', icon: '🏷️', rules: 'Bản đồ tô sáng một đô thị bí ẩn kèm hồ sơ dân số, diện tích, mật độ, phường/xã. Chọn cấp loại I–IV.' },
+    odd:      { title: 'Ai là người lạ?', icon: '🧩', rules: 'Bốn đô thị trên bản đồ: ba đô thị cùng nhóm, một đô thị khác nhóm theo tiêu chí trong câu hỏi. Chọn đô thị khác nhóm.' },
+    duel:     { title: 'Đấu tay đôi', icon: '⚔️', rules: 'Hai đô thị A và B: đô thị nào đông dân hơn, rộng hơn, mật độ cao hơn hay được công nhận cấp loại sớm hơn?' }
+  };
+  const BASE_RULES = `Mỗi lượt 10 câu, mỗi câu ${LIMIT_MS / 1000} giây và chỉ trả lời một lần. Đúng được 1 điểm; sai hoặc hết giờ là 0 điểm và tự chuyển câu. Xếp hạng theo điểm, bằng điểm thì ai tổng thời gian trả lời ít hơn đứng trên.`;
+  const gameLayer = L.layerGroup().addTo(map);
+  let gameType = null, playing = false, Q = null, locked = false;
+  let me = null, answers = [], playId = null, timerInt = null, t0 = 0, fxTimer = null, advanceTimer = null;
+  const bare = n => String(n).replace(/^(TP|TX|TT)\.\s*/, '');
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const sample = (arr, n) => shuffle(arr).slice(0, n);
+  const fmtN = v => Number(v).toLocaleString('vi-VN');
+  const fmtS = ms => (ms / 1000).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' giây';
+  const dens = c => c.pop && c.area ? Math.round(c.pop / c.area) : null;
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  // ---------- gọi backend (Google Apps Script) ----------
+  async function api(action, params, body) {
+    if (!API) throw new Error('Chưa cấu hình API_URL trong assets/config.js');
+    let res;
+    if (body) {
+      // text/plain để không phát sinh CORS preflight với Apps Script
+      res = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action }, body)) });
+    } else {
+      const qs = new URLSearchParams(Object.assign({ action }, params || {}));
+      res = await fetch(API + (API.includes('?') ? '&' : '?') + qs);
+    }
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Lỗi máy chủ');
+    return data;
+  }
+
+  // Kết quả chưa gửi được (mất mạng) được giữ lại và gửi lại sau
+  async function flushPending() {
+    const pend = ls.get('atlas-pending', []);
+    if (!pend.length || !API) return;
+    const left = [];
+    for (const p of pend) { try { await api('submit', null, p); } catch (e) { if (!/đã đóng|không hợp lệ|Không tìm thấy/.test(e.message)) left.push(p); } }
+    ls.set('atlas-pending', left);
+  }
+
+  // ---------- đăng nhập ----------
+  function showStep(step) {
+    $('stepLogin').style.display = step === 'login' ? 'block' : 'none';
+    $('stepPick').style.display = step === 'pick' ? 'block' : 'none';
+    $('gamePlay').style.display = step === 'play' ? 'block' : 'none';
+  }
+
+  function loginMsg(text, err) { $('loginMsg').className = 'msg' + (err ? ' err' : ''); $('loginMsg').textContent = text; }
+
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = $('inSession').value.trim().toUpperCase(), name = $('inName').value.trim().replace(/\s+/g, ' '), mssv = $('inMssv').value.trim();
+    if (!code || !name || !mssv) return loginMsg('Vui lòng nhập đủ mã phiên, họ tên và MSSV.', true);
+    if (!/^[A-Za-z0-9-]{3,30}$/.test(mssv)) return loginMsg('MSSV chỉ gồm chữ, số hoặc dấu gạch ngang (3–30 ký tự).', true);
+    $('btnJoin').disabled = true; loginMsg('Đang kiểm tra phiên chơi…');
+    try {
+      let session;
+      if (API) {
+        session = (await api('session', { code })).session;
+        if (session.status !== 'open') throw new Error(`Phiên ${session.code} đã đóng.`);
+      } else {
+        session = { code, title: 'Chế độ thử — kết quả không được lưu', game: 'any', status: 'open', offline: true };
+      }
+      me = { name, mssv, session };
+      try { sessionStorage.setItem('atlas-me', JSON.stringify(me)); } catch (err) {}
+      loginMsg('');
+      enterPick();
+      flushPending();
+    } catch (err) {
+      loginMsg(err.message, true);
+    }
+    $('btnJoin').disabled = false;
+  });
+
+  function enterPick() {
+    showStep('pick');
+    $('whoBox').innerHTML = `<b>${esc(me.name)}</b> · MSSV ${esc(me.mssv)}<br/><span>Phiên: ${esc(me.session.code)} — ${esc(me.session.title)}</span>`;
+    const allowed = me.session.game && me.session.game !== 'any' ? [me.session.game] : Object.keys(GAMES);
+    $('gameGrid').innerHTML = allowed.map(k => `
+      <button class="game-pick" type="button" data-game="${k}">
+        <span class="gp-icon">${GAMES[k].icon}</span>
+        <span><b>${GAMES[k].title}</b><small>${esc(GAMES[k].rules)}</small></span>
+      </button>`).join('');
+    document.querySelectorAll('.game-pick').forEach(b => b.addEventListener('click', () => startGame(b.dataset.game)));
+    $('rules').textContent = BASE_RULES;
+  }
+
+  $('btnLogout').addEventListener('click', () => {
+    me = null; try { sessionStorage.removeItem('atlas-me'); } catch (e) {}
+    $('inName').value = ''; $('inMssv').value = '';
+    showStep('login');
+  });
+
+  // ---------- quét MSSV bằng camera (QR hoặc mã vạch) ----------
+  let scanner = null;
+  $('btnScan').addEventListener('click', async () => {
+    if (!window.Html5Qrcode) return loginMsg('Không tải được thư viện quét mã. Hãy gõ MSSV hoặc dùng súng quét.', true);
+    $('scanBox').style.display = 'block';
+    try {
+      scanner = scanner || new Html5Qrcode('scanner');
+      await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 160 } }, text => {
+        const m = String(text).match(/[A-Za-z0-9-]{3,30}/);
+        $('inMssv').value = m ? m[0] : String(text).trim();
+        loginMsg('Đã đọc MSSV: ' + $('inMssv').value);
+        stopScan();
+      });
+    } catch (err) {
+      loginMsg('Không mở được camera: ' + (err.message || err) + '. Hãy gõ MSSV.', true);
+      stopScan();
+    }
+  });
+  async function stopScan() {
+    try { if (scanner && scanner.isScanning) await scanner.stop(); } catch (e) {}
+    $('scanBox').style.display = 'none';
+  }
+  $('btnScanStop').addEventListener('click', stopScan);
+  // Súng quét mã vạch gõ MSSV rồi nhấn Enter: chuyển xuống ô tiếp theo thay vì gửi form
+  $('inMssv').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('inName').value.trim()) { e.preventDefault(); $('inName').focus(); } });
+
+  // ---------- hiển thị ----------
+  function showFx(kind, title, sub) {
+    const el = $('fx');
+    el.className = 'fx ' + kind;
+    el.innerHTML = `<div class="fx-big">${kind === 'ok' ? '✅' : kind === 'bad' ? '❌' : '⏰'}</div><div class="fx-title">${title}</div>${sub ? `<div class="fx-sub">${sub}</div>` : ''}`;
+    el.style.display = 'block';
+    void el.offsetWidth; el.classList.add('show');
+    clearTimeout(fxTimer);
+    fxTimer = setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.style.display = 'none', 250); }, 1900);
+  }
+  function feedback(cls, html) { const fb = $('gameFeedback'); fb.style.display = 'block'; fb.className = 'feedback ' + cls; fb.innerHTML = html; }
+  function updateBoard() {
+    $('score').textContent = answers.filter(a => a.ok).length;
+    $('qCount').textContent = answers.length + (locked ? 0 : 1) > QUESTIONS ? QUESTIONS : answers.length + (locked ? 0 : 1);
+  }
+
+  function cityLayers(city, opt) {
+    const color = opt.color || '#e2e8f0';
+    const g = L.featureGroup();
+    if (city.geometry) {
+      L.geoJSON(city.geometry, { renderer: urbanR, pane: 'urban', style: { color: opt.stroke || color, weight: opt.weight || 2, fillColor: color, fillOpacity: opt.fillOpacity ?? 0.35 } })
+        .eachLayer(l => g.addLayer(l));
+    }
+    const m = L.circleMarker([city.lat, city.lng], { renderer: dotR, pane: 'dots', radius: opt.radius || 7, fillColor: color, color: '#fff', weight: 2, fillOpacity: 1 });
+    if (opt.label) m.bindTooltip(opt.label, { permanent: true, direction: 'top', className: 'game-label', offset: [0, -6] });
+    g.addLayer(m);
+    if (opt.onClick) g.on('click', opt.onClick);
+    gameLayer.addLayer(g);
+    return g;
+  }
+  function fitGame(groups, maxZoom) {
+    const b = L.featureGroup(groups).getBounds();
+    if (b.isValid()) map.fitBounds(b, { padding: [60, 60], maxZoom: maxZoom || 9 });
+  }
+  function choiceButtons(items) {
+    $('choices').innerHTML = items.map((it, i) => `<button type="button" class="choice" data-i="${i}" style="${it.color ? `--c:${it.color}` : ''}">${it.html}</button>`).join('');
+    document.querySelectorAll('.choice').forEach(b => b.addEventListener('click', () => items[+b.dataset.i].onPick()));
+  }
+  function markChoices(goodIdx, badIdx) {
+    document.querySelectorAll('.choice').forEach(b => {
+      const i = +b.dataset.i; b.disabled = true;
+      if (i === goodIdx) b.classList.add('good'); else if (i === badIdx) b.classList.add('bad');
+    });
+  }
+
+  // ---------- đồng hồ 30 giây ----------
+  function startTimer() {
+    clearInterval(timerInt);
+    t0 = performance.now();
+    const tick = () => {
+      const left = Math.max(0, LIMIT_MS - (performance.now() - t0));
+      $('timerBar').style.width = (left / LIMIT_MS * 100) + '%';
+      $('timerBar').className = left < 10000 ? 'warn' : '';
+      $('timerTxt').textContent = Math.ceil(left / 1000);
+      if (left <= 0) timeout();
+    };
+    tick(); timerInt = setInterval(tick, 100);
+  }
+  function stopTimer() { clearInterval(timerInt); return Math.min(LIMIT_MS, Math.round(performance.now() - t0)); }
+
+  // Ghi nhận một câu: đúng/sai/hết giờ, rồi tự chuyển câu
+  function resolve(ok, label, fxSub, fbHtml, isTimeout) {
+    if (locked) return;
+    locked = true;
+    const t = isTimeout ? LIMIT_MS : stopTimer();
+    if (isTimeout) clearInterval(timerInt);
+    answers.push({ q: label, ok: !!ok, timeout: !!isTimeout, t });
+    updateBoard();
+    showFx(isTimeout ? 'time' : ok ? 'ok' : 'bad', isTimeout ? 'Hết giờ!' : ok ? 'Chính xác! +1' : 'Chưa đúng!', fxSub);
+    feedback(isTimeout ? 'reveal' : ok ? 'correct' : 'wrong', fbHtml + (isTimeout ? '' : `<br/><small>Thời gian trả lời: ${fmtS(t)}</small>`));
+    clearTimeout(advanceTimer);
+    advanceTimer = setTimeout(nextQuestion, 2600);
+  }
+  function timeout() { if (!locked && Q) Q.onTimeout(); }
+
+  // ---------- 1. Tìm đô thị ----------
+  function qLocate() {
+    const pool = URBAN.filter(c => ["Đặc biệt", "Loại I", "Loại II"].includes(c.type) && !Q_asked.includes(c.name));
+    const t = pick(pool); Q_asked.push(t.name);
+    Q = { target: t, onTimeout: () => { flash(t); resolve(false, 'Tìm ' + t.name, esc(t.name), `⏰ <b>Hết giờ.</b> Đáp án: ${esc(t.name)} (${esc(t.province)}).`, true); } };
+    renderCities();
+    map.fitBounds(HOME, { padding: [10, 10] });
+    $('questPrompt').innerHTML = `Nhấp vào vị trí của <b>${esc(t.name)}</b>.<br/>
+      <span class="hint">Hồ sơ: đô thị <b>${esc(t.type)}</b> (${esc(t.admin)}), vùng <b>${esc(t.region)}</b>.</span>`;
+  }
+  function answerLocate(sel) {
+    if (locked || !Q || gameType !== 'locate') return;
+    const t = Q.target, ok = sel.name === t.name;
+    flash(t);
+    resolve(ok, 'Tìm ' + t.name, esc(t.name),
+      ok ? `✅ <b>Chính xác!</b> ${esc(t.name)} là đô thị <b>${esc(t.type)}</b>${t.note ? ' — ' + esc(t.note) : ''}.`
+         : `❌ Bạn chọn <b>${esc(sel.name)}</b> (${esc(sel.province)}). Đáp án: <b>${esc(t.name)}</b> (${esc(t.province)}).`);
+  }
+
+  // ---------- 2. Đoán cấp loại ----------
+  const CLASSES = ["Loại I", "Loại II", "Loại III", "Loại IV"];
+  function qClassify() {
+    const pool = URBAN.filter(c => CLASSES.includes(c.type) && c.pop && c.area && c.level !== 'TT' && !Q_asked.includes(c.name));
+    const k = pick(CLASSES.filter(k => pool.some(c => c.type === k)));
+    const t = pick(pool.filter(c => c.type === k));
+    Q_asked.push(t.name);
+    const right = CLASSES.indexOf(t.type);
+    const revealMap = () => { gameLayer.clearLayers(); fitGame([cityLayers(t, { color: TYPE_STYLES[t.type].color, fillOpacity: 0.55, label: esc(t.name), radius: 7 })], 10); };
+    const why = `${esc(t.name)} — <b>${esc(t.type)}</b>${t.recog ? ` (công nhận ${t.recog})` : ''}.`;
+    Q = { target: t, onTimeout: () => { markChoices(right, -1); revealMap(); resolve(false, 'Cấp loại ' + t.name, why, '⏰ <b>Hết giờ.</b> ' + why, true); } };
+    fitGame([cityLayers(t, { color: '#fde047', fillOpacity: 0.45, radius: 6 })], 10);
+    $('questPrompt').innerHTML = `Đô thị bí ẩn (tô vàng) ở <b>${esc(t.province)}</b> là đô thị loại mấy?
+      <div class="dossier">
+        <span>Cấp hành chính</span><b>${t.level === 'TP' ? 'Thành phố thuộc tỉnh' : 'Thị xã'}</b>
+        <span>Dân số</span><b>${fmtN(t.pop)} người</b>
+        <span>Diện tích</span><b>${fmtN(t.area)} km²</b>
+        <span>Mật độ</span><b>${fmtN(dens(t))} người/km²</b>
+        <span>Hành chính</span><b>${esc(t.adm || '—')}</b>
+      </div>`;
+    choiceButtons(CLASSES.map((k, i) => ({ html: k, color: TYPE_STYLES[k].color, onPick: () => {
+      if (locked) return;
+      const ok = i === right; markChoices(right, ok ? -1 : i); revealMap();
+      resolve(ok, 'Cấp loại ' + t.name, why, (ok ? '✅ <b>Chính xác!</b> ' : `❌ Bạn chọn ${CLASSES[i]}. Đáp án: `) + why);
+    } })));
+  }
+
+  // ---------- 3. Ai là người lạ ----------
+  function qOdd() {
+    const base = URBAN.filter(c => c.level !== 'TT' && c.type !== 'Loại V');
+    const crit = pick(['type', 'type', 'level', 'region']);
+    let group, odd, label, attr;
+    for (let tries = 0; tries < 50; tries++) {
+      if (crit === 'type') {
+        const k = pick(CLASSES);
+        group = sample(base.filter(c => c.type === k), 3); odd = pick(base.filter(c => c.type !== k && c.type !== 'Đặc biệt'));
+        label = 'cấp loại đô thị'; attr = c => c.type;
+      } else if (crit === 'level') {
+        const k = pick(['TP', 'TX']);
+        group = sample(base.filter(c => c.level === k), 3); odd = pick(base.filter(c => c.level === (k === 'TP' ? 'TX' : 'TP')));
+        label = 'cấp hành chính (thành phố thuộc tỉnh hay thị xã)';
+        attr = c => c.level === 'TP' ? 'Thành phố thuộc tỉnh' : c.level === 'TX' ? 'Thị xã' : 'TP trực thuộc TW';
+      } else {
+        const r = pick([...new Set(base.map(c => c.region))]);
+        group = sample(base.filter(c => c.region === r), 3);
+        const cx = group.reduce((s, c) => s + c.lat, 0) / 3, cy = group.reduce((s, c) => s + c.lng, 0) / 3;
+        const near = base.filter(c => c.region !== r).sort((a, b) => ((a.lat - cx) ** 2 + (a.lng - cy) ** 2) - ((b.lat - cx) ** 2 + (b.lng - cy) ** 2));
+        odd = pick(near.slice(0, 4)); label = 'vùng kinh tế - xã hội'; attr = c => c.region;
+      }
+      if (group.length === 3 && odd && !group.includes(odd)) break;
+    }
+    const items = shuffle([...group, odd]), right = items.indexOf(odd);
+    const reveal = () => {
+      gameLayer.clearLayers();
+      fitGame(items.map((c, j) => cityLayers(c, { color: c === odd ? '#f43f5e' : '#22c55e', radius: c === odd ? 9 : 7, fillOpacity: 0.4, label: `${j + 1}. ${esc(bare(c.name))}: ${esc(attr(c))}` })), 9);
+    };
+    const list = '<ul class="odd-list">' + items.map(c => `<li class="${c === odd ? 'odd' : ''}">${esc(c.name)} — ${esc(attr(c))}</li>`).join('') + '</ul>';
+    const sub = `Người lạ: ${esc(odd.name)} (${esc(attr(odd))})`;
+    const pickIdx = i => {
+      if (locked) return;
+      const ok = i === right; markChoices(right, ok ? -1 : i); reveal();
+      resolve(ok, 'Người lạ: ' + label, sub, (ok ? '✅ <b>Chính xác!</b>' : '❌ <b>Chưa đúng.</b>') + list);
+    };
+    Q = { onTimeout: () => { markChoices(right, -1); reveal(); resolve(false, 'Người lạ: ' + label, sub, '⏰ <b>Hết giờ.</b>' + list, true); } };
+    fitGame(items.map((c, i) => cityLayers(c, { label: `${i + 1}. ${esc(bare(c.name))}`, radius: 7, fillOpacity: 0.25, onClick: () => pickIdx(i) })), 9);
+    $('questPrompt').innerHTML = `Ba đô thị cùng nhóm, một đô thị <b>khác nhóm về ${label}</b>. Đó là đô thị nào?`;
+    choiceButtons(items.map((c, i) => ({ html: `${i + 1}. ${esc(bare(c.name))} <small>(${esc(c.province)})</small>`, onPick: () => pickIdx(i) })));
+  }
+
+  // ---------- 4. Đấu tay đôi ----------
+  const METRICS = [
+    { key: 'pop',   q: 'Đô thị nào <b>đông dân hơn</b>?', val: c => c.pop, fmt: v => fmtN(v) + ' người', better: 1 },
+    { key: 'area',  q: 'Đô thị nào có <b>diện tích lớn hơn</b>?', val: c => c.area, fmt: v => fmtN(v) + ' km²', better: 1 },
+    { key: 'dens',  q: 'Đô thị nào có <b>mật độ dân số cao hơn</b>?', val: dens, fmt: v => fmtN(v) + ' người/km²', better: 1 },
+    { key: 'recog', q: 'Đô thị nào được <b>công nhận cấp loại hiện tại sớm hơn</b>?', val: c => c.recog, fmt: v => 'năm ' + v, better: -1 }
+  ];
+  function qDuel() {
+    const m = pick(METRICS);
+    const pool = URBAN.filter(c => c.level !== 'TT' && m.val(c));
+    let a, b;
+    for (let t = 0; t < 50; t++) {
+      [a, b] = sample(pool, 2);
+      const va = m.val(a), vb = m.val(b);
+      if (va !== vb && (m.key === 'recog' || Math.max(va, vb) / Math.min(va, vb) > 1.1)) break;
+    }
+    const va = m.val(a), vb = m.val(b), right = (va - vb) * m.better > 0 ? 0 : 1, win = right === 0 ? a : b;
+    const detail = `<br/>A. ${esc(a.name)}: <b>${m.fmt(va)}</b><br/>B. ${esc(b.name)}: <b>${m.fmt(vb)}</b>`;
+    const label = `${m.key}: ${a.name} vs ${b.name}`;
+    const pickIdx = i => {
+      if (locked) return;
+      const ok = i === right; markChoices(right, ok ? -1 : i);
+      resolve(ok, label, `${esc(win.name)} thắng`, (ok ? '✅ <b>Chính xác!</b>' : '❌ <b>Chưa đúng.</b>') + detail);
+    };
+    Q = { onTimeout: () => { markChoices(right, -1); resolve(false, label, `${esc(win.name)} thắng`, '⏰ <b>Hết giờ.</b>' + detail, true); } };
+    const ga = cityLayers(a, { color: '#60a5fa', label: 'A. ' + esc(a.name), radius: 8, onClick: () => pickIdx(0) });
+    const gb = cityLayers(b, { color: '#f472b6', label: 'B. ' + esc(b.name), radius: 8, onClick: () => pickIdx(1) });
+    fitGame([ga, gb], 9);
+    $('questPrompt').innerHTML = m.q;
+    choiceButtons([
+      { html: `A. ${esc(a.name)} <small>(${esc(a.type)})</small>`, color: '#60a5fa', onPick: () => pickIdx(0) },
+      { html: `B. ${esc(b.name)} <small>(${esc(b.type)})</small>`, color: '#f472b6', onPick: () => pickIdx(1) }
+    ]);
+  }
+
+  const QUESTION = { locate: qLocate, classify: qClassify, odd: qOdd, duel: qDuel };
+  let Q_asked = [];
+
+  function startGame(k) {
+    if (!loaded) return;
+    gameType = k; playing = true; answers = []; Q_asked = [];
+    playId = (me.mssv + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7)).replace(/[^A-Za-z0-9-]/g, '');
+    showStep('play');
+    $('result').style.display = 'none';
+    $('gameTitle').textContent = GAMES[k].icon + ' ' + GAMES[k].title;
+    $('rules').textContent = GAMES[k].rules + ' ' + BASE_RULES;
+    map.closePopup();
+    nextQuestion();
+  }
+
+  function nextQuestion() {
+    clearTimeout(advanceTimer);
+    if (!playing) return;
+    if (answers.length >= QUESTIONS) return finishGame();
+    locked = false; Q = null;
+    updateBoard();
+    gameLayer.clearLayers();
+    $('gameFeedback').style.display = 'none';
+    $('choices').innerHTML = '';
+    if (gameType !== 'locate') { polyLayer.clearLayers(); markersLayer.clearLayers(); }
+    QUESTION[gameType]();
+    $('questPrompt').insertAdjacentHTML('afterbegin', `<b>Câu ${answers.length + 1}:</b> `);
+    startTimer();
+  }
+
+  function flash(city) {
+    const m = markerByName[city.name];
+    if (!m) return;
+    m.setStyle({ fillColor: TYPE_STYLES[city.type].color, radius: TYPE_STYLES[city.type].radius + 5, weight: 3 });
+    m.bindTooltip(esc(city.name), { direction: 'top' }).openTooltip();
+  }
+
+  // Trả bản đồ về trạng thái ban đầu (màu phân loại, toàn quốc)
+  function restoreMap() {
+    playing = false; Q = null; locked = false;
+    clearInterval(timerInt); clearTimeout(advanceTimer);
+    gameLayer.clearLayers();
+    map.closePopup();
+    renderCities();
+    map.fitBounds(HOME, { padding: [10, 10] });
+  }
+
+  async function finishGame() {
+    const k = gameType, score = answers.filter(a => a.ok).length, timeMs = answers.reduce((s, a) => s + a.t, 0);
+    const payload = { session: me.session.code, playId, name: me.name, mssv: me.mssv, game: k, answers };
+    restoreMap();
+    enterPick();
+    $('result').innerHTML = `<div class="res-card">
+      <div class="res-icon">🎉</div>
+      <h2>${esc(me.name)} — ${esc(GAMES[k].title)}</h2>
+      <div class="res-score">${score}<small>/10 điểm</small></div>
+      <p>Tổng thời gian trả lời: <b>${fmtS(timeMs)}</b><br/>${answers.filter(a => a.timeout).length} câu hết giờ</p>
+      <p class="res-rank" id="resRank">${me.session.offline ? 'Chế độ thử: kết quả không được lưu.' : '⏳ Đang lưu kết quả…'}</p>
+      <div class="res-btns"><button class="btn-primary" type="button" id="resAgain">Chơi trò khác</button><button class="btn-ghost" type="button" id="resClose">Đóng</button></div>
+      <p class="res-note">Bản đồ đã được trả về trạng thái ban đầu.</p></div>`;
+    $('result').style.display = 'flex';
+    $('resAgain').addEventListener('click', () => { $('result').style.display = 'none'; });
+    $('resClose').addEventListener('click', () => { $('result').style.display = 'none'; });
+    if (me.session.offline) return;
+    try {
+      const r = await api('submit', null, payload);
+      $('resRank').innerHTML = `✓ Đã lưu kết quả. Bạn đang xếp <b>hạng ${r.rank}</b>/${r.players} trong phiên ${esc(me.session.code)}.`;
+    } catch (err) {
+      if (/Failed to fetch|NetworkError|Load failed/i.test(err.message)) {
+        const pend = ls.get('atlas-pending', []); pend.push(payload); ls.set('atlas-pending', pend);
+        $('resRank').textContent = '⚠ Mất kết nối: kết quả được giữ trên máy này và sẽ tự gửi lại lần sau.';
+      } else {
+        $('resRank').textContent = '⚠ Không lưu được: ' + err.message;
+      }
+    }
+  }
+
+  function quitGame() {
+    restoreMap();
+    if (me) enterPick(); else { showStep('login'); $('rules').textContent = BASE_RULES; }
+  }
+
+  function switchMode(mode) {
+    currentMode = mode;
+    $('btnAtlas').classList.toggle('active', mode === 'atlas');
+    $('btnGame').classList.toggle('active', mode === 'game');
+    $('atlasPanel').style.display = mode === 'atlas' ? 'block' : 'none';
+    $('gamePanel').style.display = mode === 'game' ? 'block' : 'none';
+    $('layerSection').style.display = mode === 'game' ? 'none' : 'block';
+    $('result').style.display = 'none';
+    stopScan();
+    quitGame();
+  }
+
+  $('btnAtlas').addEventListener('click', () => { if (playing && !confirmQuit()) return; switchMode('atlas'); });
+  $('btnGame').addEventListener('click', () => { if (!playing) switchMode('game'); });
+  $('btnQuit').addEventListener('click', () => { if (confirmQuit()) quitGame(); });
+  function confirmQuit() {
+    // không dùng confirm(): bấm lần 2 trong 3 giây để xác nhận
+    const b = $('btnQuit');
+    if (b.dataset.arm === '1') { b.dataset.arm = ''; b.textContent = '✕ Bỏ lượt chơi (không lưu)'; return true; }
+    b.dataset.arm = '1'; b.textContent = 'Bấm lần nữa để bỏ lượt chơi';
+    setTimeout(() => { b.dataset.arm = ''; b.textContent = '✕ Bỏ lượt chơi (không lưu)'; }, 3000);
+    if (currentMode === 'game') return false;
+    switchMode('game'); return false;
+  }
+  ['toggleLabels', 'regionFilter', 'showPoly', 'showDots'].forEach(id => $(id).addEventListener('change', renderCities));
+
+  // Mở trang bằng link/QR có mã phiên: ?s=MAPHIEN
+  (() => {
+    const s = new URLSearchParams(location.search).get('s');
+    if (s) $('inSession').value = s.toUpperCase();
+    try { const saved = JSON.parse(sessionStorage.getItem('atlas-me') || 'null'); if (saved) { $('inName').value = saved.name; $('inMssv').value = saved.mssv; if (!s) $('inSession').value = saved.session.code; } } catch (e) {}
+    if (!API) $('loginMsg').textContent = 'Chưa kết nối máy chủ kết quả: đang ở chế độ thử, kết quả không được lưu.';
+  })();
+
+  $('geojsonInput').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        loadDistricts(JSON.parse(ev.target.result));
+        map.fitBounds(districtLayer.getBounds());
+        $('geoMsg').className = 'msg';
+        $('geoMsg').textContent = `Đã nạp: ${file.name}`;
+      } catch (err) {
+        $('geoMsg').className = 'msg err';
+        $('geoMsg').textContent = 'Lỗi đọc file GeoJSON. Kiểm tra định dạng (WGS84 / EPSG:4326).';
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  map.fitBounds([[7.8, 102.1], [23.4, 114.8]], { padding: [10, 10] });
+  $('shownMsg').textContent = '';
+
+  let DATA = null;
+  const fetchData = () => DATA ? Promise.resolve(DATA) : Promise.all(['huyen', 'tinh', 'dothi'].map(n => fetch(`data/${n}.json`).then(r => { if (!r.ok) throw new Error(`data/${n}.json (${r.status})`); return r.json(); })))
+    .then(([huyen, tinh, dothi]) => (DATA = { huyen, tinh, dothi }));
+  const HOME = [[7.8, 102.1], [23.4, 114.8]];
+  let loaded = false;
+
+  function loadAtlas() {
+    $('btnLoad').disabled = true;
+    $('loadMsg').className = 'muted';
+    $('loadMsg').textContent = 'Đang nạp dữ liệu…';
+    fetchData().then(() => {
+      try {
+        if (provinceLayer) map.removeLayer(provinceLayer);
+        loadDistricts(DATA.huyen);
+        loadProvinces(DATA.tinh);
+        URBAN = DATA.dothi.features.map(f => Object.assign({}, f.properties, { geometry: f.geometry }));
+        loaded = true;
+        renderTypeFilters();
+        renderCities();
+        $('emptyHint').style.display = 'none';
+        $('geoMsg').textContent = '';
+        $('loadMsg').textContent = `Đã nạp ${DATA.tinh.features.length} tỉnh/thành, ${DATA.huyen.features.length} quận/huyện/thị xã/TP và ${URBAN.length} đô thị (gồm ${URBAN.filter(c => c.level === 'TT').length} thị trấn).`;
+      } catch (err) {
+        $('loadMsg').className = 'msg err';
+        $('loadMsg').textContent = 'Không nạp được dữ liệu: ' + err.message;
+      }
+      $('btnLoad').disabled = false;
+      $('btnLoad').textContent = '⟳ Nạp lại dữ liệu';
+    }).catch(err => {
+      $('btnLoad').disabled = false;
+      $('loadMsg').className = 'msg err';
+      $('loadMsg').textContent = 'Không tải được dữ liệu: ' + err.message;
+    });
+  }
+
+  function resetAtlas() {
+    map.closePopup();
+    $('regionFilter').value = 'ALL';
+    ['showPoly', 'showDots', 'toggleLabels'].forEach(id => $(id).checked = true);
+    $('geojsonInput').value = '';
+    if (loaded) loadAtlas(); // đưa lớp ranh giới gốc và bộ lọc về mặc định
+    switchMode('atlas');
+    map.fitBounds(HOME, { padding: [10, 10] });
+  }
+
+  $('btnLoad').addEventListener('click', loadAtlas);
+  $('btnLoad2').addEventListener('click', loadAtlas);
+  $('btnReset').addEventListener('click', resetAtlas);
+  // Tự nạp dữ liệu khi mở trang; mở bằng link có ?s= thì vào thẳng màn đăng nhập trò chơi
+  loadAtlas();
+  if (new URLSearchParams(location.search).get('s')) switchMode('game'); else switchMode('atlas');
+}
+</script>
+</body>
+</html>

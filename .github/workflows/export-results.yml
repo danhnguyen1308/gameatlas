@@ -1,0 +1,42 @@
+# Sao lưu kết quả trò chơi từ Google Sheet về repo (results/export.json)
+# MSSV được che (chỉ giữ 3 số cuối) vì repo công khai.
+# Cần 2 secrets trong Settings > Secrets and variables > Actions:
+#   ATLAS_API_URL : URL Web app Apps Script (/exec)
+#   ATLAS_PIN     : mã PIN giảng viên
+name: Sao lưu kết quả
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # mỗi giờ (giờ UTC)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tải kết quả từ Apps Script
+        env:
+          API: ${{ secrets.ATLAS_API_URL }}
+          PIN: ${{ secrets.ATLAS_PIN }}
+        run: |
+          if [ -z "$API" ] || [ -z "$PIN" ]; then echo "Chưa đặt secrets ATLAS_API_URL / ATLAS_PIN"; exit 0; fi
+          curl -sSL --get --data-urlencode "action=export" --data-urlencode "pin=$PIN" "$API" -o /tmp/export.json
+          python3 - <<'PY'
+          import json, sys
+          d = json.load(open('/tmp/export.json'))
+          if not d.get('ok'):
+              sys.exit('Lỗi từ Apps Script: ' + str(d.get('error')))
+          json.dump(d, open('results/export.json', 'w'), ensure_ascii=False, indent=1)
+          print(len(d.get('sessions', [])), 'phiên,', len(d.get('results', [])), 'lượt chơi')
+          PY
+      - name: Commit nếu có thay đổi
+        run: |
+          git config user.name "atlas-bot"
+          git config user.email "atlas-bot@users.noreply.github.com"
+          git add results/export.json
+          git diff --cached --quiet || git commit -m "Sao lưu kết quả trò chơi $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push

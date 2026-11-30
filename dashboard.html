@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard kết quả — Atlas Đô thị</title>
+<style>
+  /* VOICE: bảng điểm lớp học, rõ ràng để chiếu lên màn hình
+     IDEA: bục vinh danh + bảng điểm thi đấu
+     PICTURE: bục top 3 và mã QR vào phiên
+     COLOUR/TYPE: cùng nền đêm với Atlas, vàng/bạc/đồng cho top 3; Segoe UI
+     LAYOUT: cột phiên bên trái, nội dung phiên bên phải; dưới 900px xếp dọc */
+  * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0f172a; color: #f8fafc; font-size: 15px; line-height: 1.5; min-height: 100vh; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 20px; background: #0b1220; border-bottom: 1px solid #334155; }
+  header h1 { font-size: 18px; color: #38bdf8; }
+  header a { color: #93c5fd; font-size: 14px; }
+  .wrap { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; padding: 16px 20px; max-width: 1400px; margin: 0 auto; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+  .card h2 { font-size: 14px; color: #38bdf8; margin-bottom: 10px; }
+  label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 8px; }
+  input, select { display: block; width: 100%; margin-top: 4px; min-height: 40px; padding: 7px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 15px; }
+  button { min-height: 40px; padding: 8px 14px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 14px; font-weight: 600; cursor: pointer; }
+  button.primary { background: #10b981; border-color: #10b981; color: #fff; }
+  button:hover { filter: brightness(1.15); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #facc15; outline-offset: 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .msg { font-size: 13px; color: #94a3b8; margin-top: 6px; } .msg.err { color: #fca5a5; }
+  .sess { display: flex; justify-content: space-between; gap: 8px; align-items: center; width: 100%; text-align: left; margin-bottom: 6px; font-weight: 400; }
+  .sess.active { border-color: #38bdf8; background: #0c4a6e; }
+  .sess b { display: block; } .sess small { color: #94a3b8; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+  .badge.open { background: #065f46; color: #a7f3d0; } .badge.closed { background: #7f1d1d; color: #fecaca; }
+  .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+  .head h2 { font-size: 24px; color: #f8fafc; line-height: 1.2; } .head p { color: #94a3b8; }
+  #qr { background: #fff; padding: 8px; border-radius: 8px; width: 156px; height: 156px; }
+  #qr img, #qr canvas { width: 140px !important; height: 140px !important; }
+  .join { font-size: 13px; color: #93c5fd; word-break: break-all; }
+  .podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; margin: 6px 0 4px; }
+  .pod { text-align: center; border-radius: 10px 10px 4px 4px; padding: 12px 8px; }
+  .pod .medal { font-size: 34px; line-height: 1; } .pod .nm { font-weight: 700; font-size: 17px; margin-top: 6px; overflow-wrap: anywhere; }
+  .pod .sc { font-size: 28px; font-weight: 800; } .pod small { display: block; color: #e2e8f0; }
+  .p1 { background: linear-gradient(#a16207, #713f12); min-height: 200px; order: 2; }
+  .p2 { background: linear-gradient(#64748b, #334155); min-height: 170px; order: 1; }
+  .p3 { background: linear-gradient(#9a3412, #431407); min-height: 150px; order: 3; }
+  .pod.empty { background: #0f172a; border: 1px dashed #334155; color: #64748b; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .stat { background: #0f172a; border-radius: 8px; padding: 10px; } .stat b { display: block; font-size: 24px; } .stat span { font-size: 13px; color: #94a3b8; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #334155; text-align: left; white-space: nowrap; }
+  th { color: #94a3b8; font-weight: 600; font-size: 13px; position: sticky; top: 0; background: #1e293b; }
+  td.num, th.num { text-align: right; }
+  tr.top1 td:first-child { color: #facc15; font-weight: 800; } tr.top2 td:first-child { color: #cbd5e1; font-weight: 800; } tr.top3 td:first-child { color: #fb923c; font-weight: 800; }
+  .chips { display: flex; gap: 3px; } .chip { width: 18px; height: 18px; border-radius: 4px; font-size: 11px; line-height: 18px; text-align: center; }
+  .chip.ok { background: #065f46; } .chip.bad { background: #7f1d1d; } .chip.to { background: #78350f; }
+  .empty-note { color: #94a3b8; padding: 18px; text-align: center; }
+  .hidden { display: none !important; }
+  body.present .wrap { grid-template-columns: 1fr; } body.present aside, body.present .no-present { display: none !important; }
+  body.present .pod .nm { font-size: 24px; } body.present .pod .sc { font-size: 40px; } body.present #qr { width: 216px; height: 216px; } body.present #qr img, body.present #qr canvas { width: 200px !important; height: 200px !important; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .head { grid-template-columns: 1fr; } }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="assets/config.js"></script>
+</head>
+<body>
+<header>
+  <h1>📊 Dashboard kết quả — Atlas Đô thị Việt Nam</h1>
+  <div class="row"><a href="index.html">↗ Mở trang chơi</a><button id="btnPresent" type="button" class="hidden">🖥 Chế độ trình chiếu</button><button id="btnLock" type="button" class="hidden">🔒 Khóa</button></div>
+</header>
+
+<div class="wrap" id="pinWrap">
+  <div></div>
+  <div class="card" style="max-width:420px">
+    <h2>Đăng nhập giảng viên</h2>
+    <form id="pinForm">
+      <label>Mã PIN (đặt trong Script properties của Apps Script)<input id="pin" type="password" autocomplete="current-password" required /></label>
+      <button class="primary" type="submit">Vào dashboard</button>
+      <p class="msg" id="pinMsg"></p>
+    </form>
+  </div>
+</div>
+
+<div class="wrap hidden" id="app">
+  <aside>
+    <div class="card">
+      <h2>Tạo phiên chơi mới</h2>
+      <form id="newForm">
+        <label>Mã phiên<input id="newCode" required pattern="[A-Za-z0-9-]{3,40}" /></label>
+        <label>Tên phiên<input id="newTitle" placeholder="VD: Nhập môn Đô thị học — Lớp 01, Tuần 5" /></label>
+        <label>Trò chơi
+          <select id="newGame">
+            <option value="any">Sinh viên tự chọn 1 trong 4 trò</option>
+            <option value="locate">📍 Tìm đô thị trên bản đồ</option>
+            <option value="classify">🏷️ Đoán cấp loại đô thị</option>
+            <option value="odd">🧩 Ai là người lạ?</option>
+            <option value="duel">⚔️ Đấu tay đôi</option>
+          </select>
+        </label>
+        <button class="primary" type="submit">＋ Tạo phiên</button>
+        <p class="msg" id="newMsg"></p>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Các phiên chơi</h2>
+      <div id="sessList"><p class="msg">Đang tải…</p></div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div class="card"><p class="empty-note">Chọn hoặc tạo một phiên chơi ở cột bên trái.</p></div>
+  </main>
+</div>
+
+<script>
+{
+  const API = ((window.ATLAS_CONFIG || {}).API_URL || '').trim();
+  const GAMES = { locate: '📍 Tìm đô thị', classify: '🏷️ Đoán cấp loại', odd: '🧩 Ai là người lạ?', duel: '⚔️ Đấu tay đôi', any: 'Tự chọn' };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtS = ms => (Number(ms) / 1000).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
+  const fmtT = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }); };
+  let PIN = '', sessions = [], current = null, plays = [], gameFilter = 'all', timer = null, loading = false;
+  try { PIN = sessionStorage.getItem('atlas-pin') || ''; } catch (e) {}
+
+  async function api(action, params, body) {
+    if (!API) throw new Error('Chưa cấu hình API_URL trong assets/config.js');
+    let res;
+    if (body) res = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action, pin: PIN }, body)) });
+    else res = await fetch(API + (API.includes('?') ? '&' : '?') + new URLSearchParams(Object.assign({ action, pin: PIN }, params || {})));
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Lỗi máy chủ');
+    return data;
+  }
+
+  // ---------- đăng nhập ----------
+  $('pinForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    PIN = $('pin').value.trim();
+    $('pinMsg').className = 'msg'; $('pinMsg').textContent = 'Đang kiểm tra…';
+    try { await loadSessions(); try { sessionStorage.setItem('atlas-pin', PIN); } catch (e) {} showApp(); }
+    catch (err) { $('pinMsg').className = 'msg err'; $('pinMsg').textContent = err.message; }
+  });
+  function showApp() {
+    $('pinWrap').classList.add('hidden'); $('app').classList.remove('hidden');
+    $('btnPresent').classList.remove('hidden'); $('btnLock').classList.remove('hidden');
+    $('newCode').value = suggestCode();
+  }
+  $('btnLock').addEventListener('click', () => { try { sessionStorage.removeItem('atlas-pin'); } catch (e) {} location.reload(); });
+  $('btnPresent').addEventListener('click', () => {
+    document.body.classList.toggle('present');
+    $('btnPresent').textContent = document.body.classList.contains('present') ? '↩ Thoát trình chiếu' : '🖥 Chế độ trình chiếu';
+  });
+
+  function suggestCode() {
+    const d = new Date();
+    return 'DTH-' + String(d.getDate()).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 5).toUpperCase();
+  }
+
+  // ---------- phiên chơi ----------
+  async function loadSessions() {
+    sessions = (await api('sessions')).sessions || [];
+    renderSessions();
+  }
+  function renderSessions() {
+    $('sessList').innerHTML = sessions.length ? sessions.map(s => `
+      <button type="button" class="sess ${current && current.code === s.code ? 'active' : ''}" data-code="${esc(s.code)}">
+        <span><b>${esc(s.code)}</b><small>${esc(s.title)} · ${esc(GAMES[s.game] || s.game)}</small></span>
+        <span class="badge ${s.status === 'open' ? 'open' : 'closed'}">${s.status === 'open' ? 'Đang mở' : 'Đã đóng'}</span>
+      </button>`).join('') : '<p class="msg">Chưa có phiên nào.</p>';
+    document.querySelectorAll('.sess').forEach(b => b.addEventListener('click', () => openSession(b.dataset.code)));
+  }
+  $('newForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('newMsg').className = 'msg'; $('newMsg').textContent = 'Đang tạo…';
+    try {
+      const r = await api('createSession', null, { code: $('newCode').value.trim().toUpperCase(), title: $('newTitle').value.trim(), game: $('newGame').value });
+      $('newMsg').textContent = 'Đã tạo phiên ' + r.session.code;
+      $('newCode').value = suggestCode(); $('newTitle').value = '';
+      await loadSessions(); openSession(r.session.code);
+    } catch (err) { $('newMsg').className = 'msg err'; $('newMsg').textContent = err.message; }
+  });
+
+  function joinUrl(code) { return new URL('index.html?s=' + encodeURIComponent(code), location.href).href; }
+
+  async function openSession(code) {
+    current = sessions.find(s => s.code === code);
+    plays = []; gameFilter = 'all';
+    renderSessions();
+    $('main').innerHTML = `
+      <div class="card">
+        <div class="head">
+          <div>
+            <h2>${esc(current.title)}</h2>
+            <p>Mã phiên <b>${esc(current.code)}</b> · ${esc(GAMES[current.game] || current.game)} · <span class="badge ${current.status === 'open' ? 'open' : 'closed'}" id="stBadge">${current.status === 'open' ? 'Đang mở' : 'Đã đóng'}</span></p>
+            <p class="join">Link vào chơi: <span id="joinUrl"></span></p>
+            <div class="row no-present" style="margin-top:10px">
+              <button type="button" id="btnCopy">Sao chép link</button>
+              <button type="button" id="btnStatus">${current.status === 'open' ? '⏸ Đóng phiên' : '▶ Mở lại phiên'}</button>
+              <button type="button" id="btnCsv">⬇ Xuất CSV</button>
+              <label class="row" style="margin:0"><input type="checkbox" id="auto" checked style="width:auto;min-height:0;margin:0" /> Tự làm mới 10 giây</label>
+            </div>
+          </div>
+          <div id="qr" title="Quét để vào phiên"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <h2 style="margin:0">🏆 Top 3</h2>
+          <select id="gameFilter" style="width:auto;margin:0">
+            <option value="all">Tất cả trò chơi</option>
+            ${Object.keys(GAMES).filter(k => k !== 'any').map(k => `<option value="${k}">${GAMES[k]}</option>`).join('')}
+          </select>
+        </div>
+        <div class="podium" id="podium"></div>
+        <p class="msg">Xếp hạng theo lượt chơi tốt nhất của mỗi sinh viên: điểm cao hơn đứng trên, bằng điểm thì tổng thời gian trả lời ít hơn đứng trên.</p>
+      </div>
+      <div class="card"><div class="stats" id="stats"></div></div>
+      <div class="card no-present">
+        <h2>Bảng xếp hạng người chơi</h2>
+        <div class="scroll"><table><thead><tr><th>Hạng</th><th>Họ và tên</th><th>MSSV</th><th>Trò chơi</th><th class="num">Điểm</th><th class="num">Thời gian</th><th class="num">Số lượt</th><th>Kết quả từng câu</th><th>Lúc nộp</th></tr></thead><tbody id="rankBody"></tbody></table></div>
+      </div>
+      <div class="card no-present">
+        <h2>Tất cả lượt chơi</h2>
+        <div class="scroll"><table><thead><tr><th>Lúc nộp</th><th>Họ và tên</th><th>MSSV</th><th>Trò chơi</th><th class="num">Điểm</th><th class="num">Thời gian</th><th>Kết quả từng câu</th></tr></thead><tbody id="playBody"></tbody></table></div>
+        <p class="msg" id="loadMsg"></p>
+      </div>`;
+    $('joinUrl').textContent = joinUrl(current.code);
+    if (window.QRCode) new QRCode($('qr'), { text: joinUrl(current.code), width: 140, height: 140, correctLevel: QRCode.CorrectLevel.M });
+    else $('qr').textContent = 'Không tải được thư viện QR';
+    $('btnCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(joinUrl(current.code)); $('btnCopy').textContent = '✓ Đã sao chép'; } catch (e) { $('btnCopy').textContent = 'Hãy chép link thủ công'; } });
+    $('btnStatus').addEventListener('click', toggleStatus);
+    $('btnCsv').addEventListener('click', exportCsv);
+    $('gameFilter').addEventListener('change', e => { gameFilter = e.target.value; renderResults(); });
+    $('auto').addEventListener('change', setAuto);
+    renderResults();
+    await refresh();
+    setAuto();
+  }
+
+  function setAuto() {
+    clearInterval(timer);
+    if ($('auto') && $('auto').checked) timer = setInterval(refresh, 10000);
+  }
+
+  async function refresh() {
+    if (!current || loading) return;
+    loading = true;
+    try {
+      const r = await api('results', { code: current.code });
+      plays = r.plays || [];
+      renderResults();
+      $('loadMsg').className = 'msg'; $('loadMsg').textContent = 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN');
+    } catch (err) {
+      $('loadMsg').className = 'msg err'; $('loadMsg').textContent = 'Không tải được kết quả: ' + err.message;
+    }
+    loading = false;
+  }
+
+  async function toggleStatus() {
+    const next = current.status === 'open' ? 'closed' : 'open';
+    try {
+      await api('setStatus', null, { code: current.code, status: next });
+      current.status = next;
+      await loadSessions(); openSession(current.code);
+    } catch (err) { alertMsg(err.message); }
+  }
+  function alertMsg(t) { $('loadMsg').className = 'msg err'; $('loadMsg').textContent = t; }
+
+  // ---------- xếp hạng ----------
+  function ranking(list) {
+    const best = {}, count = {};
+    list.forEach(p => {
+      const k = String(p.mssv).toUpperCase();
+      count[k] = (count[k] || 0) + 1;
+      const c = best[k];
+      if (!c || p.score > c.score || (p.score === c.score && p.timeMs < c.timeMs)) best[k] = p;
+    });
+    return Object.entries(best).map(([k, p]) => Object.assign({}, p, { attempts: count[k] }))
+      .sort((a, b) => b.score - a.score || a.timeMs - b.timeMs);
+  }
+  const chips = ans => '<span class="chips">' + (Array.isArray(ans) ? ans : []).map((a, i) =>
+    `<span class="chip ${a.timeout ? 'to' : a.ok ? 'ok' : 'bad'}" title="Câu ${i + 1}: ${a.timeout ? 'hết giờ' : a.ok ? 'đúng' : 'sai'} · ${fmtS(a.t)}">${a.timeout ? '⏰' : a.ok ? '✓' : '✗'}</span>`).join('') + '</span>';
+
+  function renderResults() {
+    const list = plays.filter(p => gameFilter === 'all' || p.game === gameFilter);
+    const ranked = ranking(list);
+    const medals = ['🥇', '🥈', '🥉'];
+    $('podium').innerHTML = [0, 1, 2].map(i => {
+      const p = ranked[i];
+      return p ? `<div class="pod p${i + 1}"><div class="medal">${medals[i]}</div><div class="nm">${esc(p.name)}</div><small>${esc(p.mssv)}</small><div class="sc">${p.score}/10</div><small>${fmtS(p.timeMs)} · ${esc(GAMES[p.game] || p.game)}</small></div>`
+               : `<div class="pod p${i + 1} empty"><div class="medal">${medals[i]}</div><div class="nm">Chưa có</div></div>`;
+    }).join('');
+    const players = ranked.length, avg = list.length ? list.reduce((s, p) => s + Number(p.score), 0) / list.length : 0;
+    const perfect = list.filter(p => Number(p.score) === 10).length;
+    const timeouts = list.reduce((s, p) => s + (Array.isArray(p.answers) ? p.answers.filter(a => a.timeout).length : 0), 0);
+    $('stats').innerHTML = [
+      [players, 'người chơi'], [list.length, 'lượt chơi'],
+      [avg.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '/10', 'điểm trung bình'], [perfect + ' · ' + timeouts, 'lượt 10/10 · câu hết giờ']
+    ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+    $('rankBody').innerHTML = ranked.length ? ranked.map((p, i) => `
+      <tr class="${i < 3 ? 'top' + (i + 1) : ''}"><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc(p.mssv)}</td><td>${esc(GAMES[p.game] || p.game)}</td>
+      <td class="num">${p.score}/10</td><td class="num">${fmtS(p.timeMs)}</td><td class="num">${p.attempts}</td><td>${chips(p.answers)}</td><td>${fmtT(p.submittedAt)}</td></tr>`).join('')
+      : '<tr><td colspan="9" class="empty-note">Chưa có kết quả. Cho sinh viên quét mã QR để vào chơi.</td></tr>';
+    $('playBody').innerHTML = list.length ? list.slice().sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt))).map(p => `
+      <tr><td>${fmtT(p.submittedAt)}</td><td>${esc(p.name)}</td><td>${esc(p.mssv)}</td><td>${esc(GAMES[p.game] || p.game)}</td>
+      <td class="num">${p.score}/10</td><td class="num">${fmtS(p.timeMs)}</td><td>${chips(p.answers)}</td></tr>`).join('')
+      : '<tr><td colspan="7" class="empty-note">Chưa có lượt chơi.</td></tr>';
+  }
+
+  function exportCsv() {
+    const ranked = ranking(plays.filter(p => gameFilter === 'all' || p.game === gameFilter));
+    const rows = [['Hang', 'Ho ten', 'MSSV', 'Tro choi', 'Diem', 'Thoi gian (giay)', 'So luot', 'Luc nop']]
+      .concat(ranked.map((p, i) => [i + 1, p.name, p.mssv, p.game, p.score, (p.timeMs / 1000).toFixed(1), p.attempts, p.submittedAt]));
+    const csv = '﻿' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `ket-qua-${current.code}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  // ---------- khởi động ----------
+  if (!API) { $('pinMsg').className = 'msg err'; $('pinMsg').textContent = 'Chưa cấu hình API_URL trong assets/config.js. Xem README để kết nối Google Apps Script.'; }
+  else if (PIN) loadSessions().then(showApp).catch(() => { PIN = ''; });
+}
+</script>
+</body>
+</html>
