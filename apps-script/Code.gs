@@ -32,6 +32,9 @@ function handle_(p) {
       case 'session':       return json_(getSession_(p.code));
       case 'submit':        return json_(submit_(p));
       case 'leaderboard':   return json_(leaderboard_(p.code, p.game, true));
+      case 'checkAccessPassword': return json_(checkAccessPassword_(p.password));
+      case 'accessPasswordStatus': requirePin_(p.pin); return json_(accessPasswordStatus_());
+      case 'setAccessPassword': requirePin_(p.pin); return json_(setAccessPassword_(p.password));
       case 'createSession': requirePin_(p.pin); return json_(createSession_(p));
       case 'setStatus':     requirePin_(p.pin); return json_(setStatus_(p.code, p.status));
       case 'sessions':      requirePin_(p.pin); return json_({ ok: true, sessions: readSheet_(SHEET_SESSIONS, SESSION_HEAD).reverse() });
@@ -53,6 +56,45 @@ function requirePin_(pin) {
   const real = PropertiesService.getScriptProperties().getProperty('TEACHER_PIN');
   if (!real) throw new Error('Chưa đặt TEACHER_PIN trong Script properties');
   if (String(pin || '') !== String(real)) throw new Error('Sai mã PIN giảng viên');
+}
+
+function accessPasswordStatus_() {
+  const props = PropertiesService.getScriptProperties();
+  return { ok: true, configured: !!(props.getProperty('SITE_PASSWORD_SALT') && props.getProperty('SITE_PASSWORD_HASH')) };
+}
+
+function setAccessPassword_(password) {
+  password = String(password || '');
+  if (password.length < 12) throw new Error('Mật khẩu cần có ít nhất 12 ký tự');
+  if (password.length > 256) throw new Error('Mật khẩu không được dài quá 256 ký tự');
+  const salt = Utilities.getUuid() + Utilities.getUuid();
+  const hash = hashAccessPassword_(password, salt);
+  PropertiesService.getScriptProperties().setProperties({ SITE_PASSWORD_SALT: salt, SITE_PASSWORD_HASH: hash });
+  return { ok: true, configured: true };
+}
+
+function checkAccessPassword_(password) {
+  const props = PropertiesService.getScriptProperties();
+  const salt = props.getProperty('SITE_PASSWORD_SALT');
+  const expected = props.getProperty('SITE_PASSWORD_HASH');
+  if (!salt || !expected) throw new Error('Giảng viên chưa thiết lập mật khẩu truy cập');
+  const supplied = String(password || '');
+  if (!supplied || supplied.length > 256 || !constantTimeEqual_(hashAccessPassword_(supplied, salt), expected)) {
+    throw new Error('Mật khẩu không chính xác');
+  }
+  return { ok: true };
+}
+
+function hashAccessPassword_(password, salt) {
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + password, Utilities.Charset.UTF_8);
+  return Utilities.base64Encode(digest);
+}
+
+function constantTimeEqual_(left, right) {
+  if (left.length !== right.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < left.length; i++) mismatch |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  return mismatch === 0;
 }
 
 function sheet_(name, head) {

@@ -18,6 +18,7 @@
   .wrap { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; padding: 16px 20px; max-width: 1400px; margin: 0 auto; }
   .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-bottom: 16px; }
   .card h2 { font-size: 14px; color: #38bdf8; margin-bottom: 10px; }
+  .card .card-note { margin: -4px 0 10px; color: #94a3b8; font-size: 12px; }
   label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 8px; }
   input, select { display: block; width: 100%; margin-top: 4px; min-height: 40px; padding: 7px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 15px; }
   button { min-height: 40px; padding: 8px 14px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -102,6 +103,16 @@
       </form>
     </div>
     <div class="card">
+      <h2>Mật khẩu truy cập trang chơi</h2>
+      <p class="card-note" id="accessPasswordStatus" aria-live="polite">Đang kiểm tra cấu hình…</p>
+      <form id="accessPasswordForm">
+        <label>Mật khẩu mới (ít nhất 12 ký tự)<input id="accessPassword" type="password" minlength="12" maxlength="256" autocomplete="new-password" required /></label>
+        <label>Nhập lại mật khẩu<input id="accessPasswordConfirm" type="password" minlength="12" maxlength="256" autocomplete="new-password" required /></label>
+        <button class="primary" type="submit">Lưu mật khẩu truy cập</button>
+        <p class="msg" id="accessPasswordMsg" aria-live="polite"></p>
+      </form>
+    </div>
+    <div class="card">
       <h2>Các phiên chơi</h2>
       <div id="sessList"><p class="msg">Đang tải…</p></div>
     </div>
@@ -145,11 +156,39 @@
     $('pinWrap').classList.add('hidden'); $('app').classList.remove('hidden');
     $('btnPresent').classList.remove('hidden'); $('btnLock').classList.remove('hidden');
     $('newCode').value = suggestCode();
+    loadAccessPasswordStatus().catch(err => { $('accessPasswordStatus').textContent = err.message; });
   }
   $('btnLock').addEventListener('click', () => { try { sessionStorage.removeItem('atlas-pin'); } catch (e) {} location.reload(); });
   $('btnPresent').addEventListener('click', () => {
     document.body.classList.toggle('present');
     $('btnPresent').textContent = document.body.classList.contains('present') ? '↩ Thoát trình chiếu' : '🖥 Chế độ trình chiếu';
+  });
+
+  async function loadAccessPasswordStatus() {
+    const result = await api('accessPasswordStatus');
+    $('accessPasswordStatus').textContent = result.configured ? 'Đã bật mật khẩu truy cập.' : 'Chưa thiết lập mật khẩu truy cập.';
+  }
+
+  $('accessPasswordForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const password = $('accessPassword').value;
+    $('accessPasswordMsg').className = 'msg';
+    if (password !== $('accessPasswordConfirm').value) {
+      $('accessPasswordMsg').className = 'msg err';
+      $('accessPasswordMsg').textContent = 'Hai mật khẩu chưa khớp.';
+      return;
+    }
+    $('accessPasswordMsg').textContent = 'Đang lưu…';
+    try {
+      await api('setAccessPassword', null, { password });
+      $('accessPassword').value = '';
+      $('accessPasswordConfirm').value = '';
+      $('accessPasswordMsg').textContent = 'Đã cập nhật mật khẩu truy cập.';
+      await loadAccessPasswordStatus();
+    } catch (err) {
+      $('accessPasswordMsg').className = 'msg err';
+      $('accessPasswordMsg').textContent = err.message;
+    }
   });
 
   function suggestCode() {

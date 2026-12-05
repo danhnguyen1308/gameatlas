@@ -29,6 +29,10 @@ Atlas tương tác về hệ thống đô thị Việt Nam (giai đoạn trướ
 
 > Mỗi lần sửa `Code.gs`, cần vào **Deploy → Manage deployments → Edit → Version: New version** thì bản mới mới có hiệu lực. URL vẫn giữ nguyên.
 
+Sau khi cập nhật `Code.gs`, deploy phiên bản mới rồi đăng nhập `dashboard.html` bằng PIN giảng viên. Trong mục **Mật khẩu truy cập trang chơi**, đặt mật khẩu tối thiểu 12 ký tự. Người chơi cần nhập mật khẩu này khi mở `index.html`; quyền truy cập được ghi nhớ trong tab trong 6 giờ. Backend lưu hash có salt, không lưu mật khẩu rõ.
+
+Lưu ý: GitHub Pages vẫn phục vụ HTML, JavaScript và dữ liệu tĩnh công khai. Màn hình mật khẩu kiểm soát việc sử dụng giao diện, nhưng không ngăn người rành kỹ thuật tải trực tiếp các tệp; không dùng cách này để bảo vệ dữ liệu bí mật.
+
 ### Bước 2. Kết nối repo với backend
 
 Mở file `assets/config.js` và dán URL `/exec` vào `API_URL`:
