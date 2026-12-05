@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Không gian học liệu số cá nhân với tài nguyên thực hành và trò chơi tương tác phục vụ dạy và học." />
+  <title>Giới thiệu Không Gian Học Liệu Số Sáng Tạo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172923;
+      --muted: #53645d;
+      --paper: #f7f6ef;
+      --green: #165c45;
+      --lime: #d7ed9b;
+      --coral: #e87552;
+      --line: #d8ded3;
+      font-family: "DM Sans", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 82px; }
+    body { margin: 0; color: var(--ink); background: var(--paper); line-height: 1.65; }
+    a { color: inherit; }
+    .topbar { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 68px; padding: 12px clamp(20px, 5vw, 76px); background: var(--paper); border-bottom: 1px solid var(--line); }
+    .brand { color: var(--green); font-size: 13px; font-weight: 700; letter-spacing: 0; text-decoration: none; white-space: nowrap; }
+    .nav { display: flex; align-items: center; justify-content: flex-end; gap: clamp(12px, 2vw, 28px); flex-wrap: wrap; }
+    .nav a { font-size: 12px; font-weight: 600; text-decoration: none; }
+    .nav a:hover, .nav a:focus-visible { color: var(--coral); }
+    .nav .nav-game { padding: 8px 13px; border: 1px solid var(--green); color: var(--green); }
+    .hero { position: relative; display: flex; align-items: flex-end; min-height: min(660px, calc(100svh - 68px)); padding: clamp(34px, 7vw, 96px); overflow: hidden; color: #fff; background-color: #203d32; background-image: url("https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=2200&q=85"); background-position: center 48%; background-size: cover; }
+    .hero::before { position: absolute; inset: 0; content: ""; background: rgba(13, 30, 24, .58); }
+    .hero-copy { position: relative; z-index: 1; width: min(800px, 100%); }
+    .eyebrow { margin: 0 0 18px; color: var(--lime); font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 600; letter-spacing: 0; }
+    h1 { max-width: 760px; margin-bottom: 14px; font-size: clamp(44px, 7vw, 86px); line-height: 1.02; }
+    .hero-tagline { margin-bottom: 18px; color: var(--lime); font-size: clamp(16px, 2vw, 22px); font-weight: 600; }
+    .hero-intro { max-width: 690px; margin-bottom: 0; color: #f0f3e9; font-size: 16px; }
+    .section { padding: clamp(56px, 8vw, 108px) clamp(20px, 10vw, 150px); }
+    .section-heading { display: grid; grid-template-columns: minmax(140px, .7fr) minmax(0, 2fr); gap: 40px; align-items: start; margin-bottom: 38px; }
+    .section-index { padding-top: 8px; color: var(--coral); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+    h2 { margin-bottom: 0; font-size: clamp(34px, 5vw, 56px); line-height: 1.08; }
+    .lead { max-width: 820px; margin: 0 0 34px auto; color: var(--muted); font-size: 18px; }
+    .values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-left: auto; max-width: 960px; border-top: 1px solid var(--line); }
+    .value { padding: 22px 22px 10px 0; }
+    .value + .value { padding-left: 22px; border-left: 1px solid var(--line); }
+    .value h3, .resource h3 { margin-bottom: 8px; color: var(--green); font-size: 16px; line-height: 1.4; }
+    .value p, .resource p { margin-bottom: 0; color: var(--muted); font-size: 14px; }
+    .ecosystem { background: #e8eee1; }
+    .resource-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 6vw, 80px); }
+    .resource { padding-top: 20px; border-top: 2px solid var(--green); }
+    .resource-icon { display: block; margin-bottom: 14px; font-size: 28px; }
+    .resource h3 { font-family: "Fraunces", Georgia, serif; font-size: 28px; }
+    .resource ul { display: grid; gap: 18px; margin: 22px 0 0; padding: 0; list-style: none; }
+    .resource li { padding-left: 16px; border-left: 2px solid #a5bb8b; color: var(--muted); font-size: 14px; }
+    .resource li strong { display: block; margin-bottom: 3px; color: var(--ink); }
+    .guide-list { max-width: 950px; margin: 0 0 0 auto; padding: 0; list-style: none; counter-reset: guide; }
+    .guide-list li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 18px; padding: 20px 0; border-top: 1px solid var(--line); counter-increment: guide; }
+    .guide-list li::before { content: "0" counter(guide); color: var(--coral); font-family: "Fraunces", Georgia, serif; font-size: 22px; }
+    .guide-list strong { display: block; margin-bottom: 4px; }
+    .guide-list span { color: var(--muted); }
+    .copyright { padding-top: 0; }
+    .copyright-note { margin: 0; padding: 24px clamp(20px, 10vw, 150px); background: var(--green); color: #f4f4e9; font-size: 14px; }
+    .copyright-note strong { color: var(--lime); }
+    footer { display: flex; justify-content: space-between; gap: 20px; padding: 20px clamp(20px, 5vw, 76px); color: var(--muted); font-size: 12px; }
+    footer a { color: var(--green); font-weight: 700; }
+    @media (max-width: 720px) {
+      .topbar { align-items: flex-start; flex-direction: column; gap: 8px; padding-top: 14px; padding-bottom: 14px; }
+      .nav { justify-content: flex-start; gap: 10px 18px; }
+      .nav a { font-size: 11px; }
+      .hero { min-height: 540px; min-height: min(640px, calc(100svh - 112px)); padding: 30px 22px 42px; background-position: 54% center; }
+      .hero-intro { font-size: 15px; }
+      .section-heading { grid-template-columns: 1fr; gap: 10px; margin-bottom: 24px; }
+      .lead { margin-left: 0; font-size: 16px; }
+      .values, .resource-grid { grid-template-columns: 1fr; }
+      .value { padding: 18px 0; }
+      .value + .value { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+      .resource-grid { gap: 36px; }
+      .guide-list { margin-left: 0; }
+      .guide-list li { grid-template-columns: 42px minmax(0, 1fr); gap: 12px; }
+      footer { flex-direction: column; gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">KHÔNG GIAN HỌC LIỆU SỐ</a>
+    <nav class="nav" aria-label="Điều hướng trang">
+      <a href="#ve-khong-gian">Giới thiệu</a>
+      <a href="#he-sinh-thai">Học liệu</a>
+      <a href="#khai-thac">Cách khai thác</a>
+      <a href="#ban-quyen">Bản quyền</a>
+      <a class="nav-game" href="index.html">Mở Atlas ↗</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">1. Phần Mở Đầu · Không gian học liệu cá nhân</p>
+        <h1 id="page-title">Không Gian Học Liệu Số Sáng Tạo</h1>
+        <p class="hero-tagline">Học chủ động – Trải nghiệm thú vị – Sáng tạo không giới hạn</p>
+        <p class="hero-intro">Chào mừng bạn đến với kho học liệu trực tuyến cá nhân của mình. Đây là nơi lưu trữ và chia sẻ tài nguyên thực hành, trò chơi tương tác được thiết kế riêng cho hoạt động giảng dạy, nhằm biến mỗi giờ học trở thành một hành trình khám phá đầy hứng khởi.</p>
+      </div>
+    </section>
+
+    <section class="section" id="ve-khong-gian">
+      <div class="section-heading">
+        <p class="section-index">2. Về Không Gian Học Liệu Này</p>
+        <h2>Về Không Gian Học Liệu Này</h2>
+      </div>
+      <p class="lead">Việc học hiệu quả nhất khi người học không chỉ tiếp nhận thông tin một chiều mà được trực tiếp tham gia, trải nghiệm và sáng tạo. Không gian học liệu này được xây dựng dựa trên 3 giá trị cốt lõi:</p>
+      <div class="values">
+        <article class="value">
+          <h3>Trực quan &amp; Tinh gọn</h3>
+          <p>Chuyển hóa những kiến thức phức tạp thành hệ thống tài liệu ngắn gọn, dễ hiểu và dễ tra cứu mọi lúc, mọi nơi.</p>
+        </article>
+        <article class="value">
+          <h3>Học mà chơi (Gamification)</h3>
+          <p>Lồng ghép các trò chơi sáng tạo và hoạt động tương tác giúp củng cố kiến thức tự nhiên, giảm áp lực ghi nhớ máy móc.</p>
+        </article>
+        <article class="value">
+          <h3>Chủ động &amp; Ứng dụng</h3>
+          <p>Khuyến khích tư duy độc lập thông qua các tình huống thực tế, bài tập mở và công cụ tự đánh giá năng lực.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section ecosystem" id="he-sinh-thai">
+      <div class="section-heading">
+        <p class="section-index">3. Hệ Sinh Thái Học Liệu</p>
+        <h2>Tài nguyên để học bằng cách thực hành</h2>
+      </div>
+      <div class="resource-grid">
+        <article class="resource">
+          <span class="resource-icon" aria-hidden="true">📂</span>
+          <h3>Dữ Liệu Thực Hành</h3>
+          <p>Hệ thống tài nguyên và bộ dữ liệu mẫu được biên soạn khoa học, giúp người học trực tiếp thao tác, rèn luyện kỹ năng và áp dụng ngay vào thực tế:</p>
+          <ul>
+            <li><strong>Bộ dữ liệu mẫu &amp; Tình huống thực tế</strong>Các tệp dữ liệu, ví dụ minh họa và tình huống mô phỏng để người học phân tích, xử lý trực tiếp.</li>
+            <li><strong>Phiếu bài tập (Worksheets) &amp; Mẫu biểu (Templates)</strong>Đa dạng mức độ từ cơ bản đến nâng cao, sẵn sàng tải về hoặc tương tác trực tiếp trực tuyến.</li>
+            <li><strong>Hướng dẫn thực hành &amp; Ngân hàng tự luyện</strong>Các bước triển khai rõ ràng, gợi ý bài tập mở và phần tự kiểm tra để người học chủ động đánh giá năng lực.</li>
+          </ul>
+        </article>
+        <article class="resource">
+          <span class="resource-icon" aria-hidden="true">🎮</span>
+          <h3>Trò Chơi Tương Tác</h3>
+          <p>Biến lớp học trở nên sôi nổi và tăng cường khả năng ghi nhớ thông qua các hoạt động sáng tạo, đa dạng:</p>
+          <ul>
+            <li><strong>Mini-game khởi động &amp; ôn tập</strong>Trắc nghiệm nhanh, giải ô chữ, đuổi hình bắt chữ, lật mảnh ghép giúp khuấy động không khí lớp học.</li>
+            <li><strong>Trò chơi tình huống &amp; Giải mã (Escape Room)</strong>Thử thách đóng vai và xử lý vấn đề giúp rèn luyện tư duy phản biện, kỹ năng làm việc nhóm.</li>
+            <li><strong>Bộ thẻ ghi nhớ (Flashcards) &amp; Thử thách nhanh</strong>Công cụ ôn tập từ khóa và khái niệm tiện lợi, dễ dàng tham gia trên cả điện thoại lẫn máy tính.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="khai-thac">
+      <div class="section-heading">
+        <p class="section-index">4. Hướng Dẫn Khai Thác Hiệu Quả</p>
+        <h2>Một vòng học tập trọn vẹn</h2>
+      </div>
+      <ol class="guide-list">
+        <li><div><strong>Chuẩn bị trước giờ học</strong><span>Xem trước các Tình huống mẫu và tải sẵn Dữ liệu thực hành cần thiết để sẵn sàng thao tác ngay khi vào lớp.</span></div></li>
+        <li><div><strong>Tương tác trong giờ học</strong><span>Trực tiếp thực hành trên dữ liệu mẫu, chủ động trao đổi và tham gia hết mình vào các Trò chơi tương tác cùng tập thể.</span></div></li>
+        <li><div><strong>Củng cố sau giờ học</strong><span>Hoàn thành Phiếu bài tập, ôn nhanh bằng Flashcards và thử sức lại với các thử thách để khắc sâu kiến thức.</span></div></li>
+      </ol>
+    </section>
+
+    <section class="copyright" id="ban-quyen" aria-labelledby="copyright-title">
+      <div class="section-heading section">
+        <p class="section-index">5. Bản Quyền Cá Nhân</p>
+        <h2 id="copyright-title">Chia sẻ để cùng học tập</h2>
+      </div>
+      <p class="copyright-note"><strong>Lưu ý bản quyền:</strong> Toàn bộ học liệu được chia sẻ phục vụ mục đích học tập và giảng dạy phi thương mại. Vui lòng ghi rõ nguồn khi sử dụng lại.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span>Không Gian Học Liệu Số Sáng Tạo</span>
+    <a href="index.html">Quay lại Atlas Đô Thị Việt Nam ↗</a>
+  </footer>
+</body>
+</html>
